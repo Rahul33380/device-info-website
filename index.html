@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Device Information Portal</title><style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    padding: 20px;
+    margin: 0;
+}
+
+.container {
+    max-width: 650px;
+    margin: 30px auto;
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 15px;
+}
+
+h1 {
+    text-align: center;
+    color: #38bdf8;
+}
+
+h2 {
+    color: #38bdf8;
+    margin-top: 30px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 8px;
+    margin: 5px 0;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+pre {
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+video {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 10px;
+    display: block;
+    margin-top: 15px;
+}
+
+.notice {
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.6;
+}
+</style></head><body><div class="container"><h1>Device Information Portal</h1><p class="notice">
+This website displays device information and requests
+permission before accessing location, camera or microphone.
+Information is displayed locally and is not uploaded.
+</p><h2>1. IP Information</h2>
+<button onclick="getIP()">Check IP Information</button>
+<pre id="ip">Not checked</pre><h2>2. Device Information</h2>
+<button onclick="getDevice()">Check Device</button>
+<pre id="device">Not checked</pre><h2>3. GPS Location</h2>
+<button onclick="getLocation()">Share My Location</button>
+<pre id="location">Not shared</pre><h2>4. Camera Access</h2>
+<button onclick="openCamera()">Allow Camera</button>
+<button onclick="stopCamera()">Stop Camera</button>
+<video id="video" autoplay playsinline></video><h2>5. Microphone Access</h2>
+<button onclick="openMic()">Allow Microphone</button>
+<button onclick="stopMic()">Stop Microphone</button>
+<p id="micStatus">Microphone is off.</p></div><script>
+
+async function getIP() {
+    const output = document.getElementById("ip");
+    output.textContent = "Loading...";
+
+    try {
+        const response = await fetch("https://ipapi.co/json/");
+        if (!response.ok) throw new Error("Request failed");
+
+        const data = await response.json();
+
+        output.textContent = JSON.stringify({
+            IP: data.ip,
+            City: data.city,
+            Region: data.region,
+            Country: data.country_name,
+            ISP: data.org
+        }, null, 2);
+
+    } catch (error) {
+        output.textContent = "IP information unavailable.";
+    }
+}
+
+function getDevice() {
+    const info = {
+        Browser: navigator.userAgent,
+        Platform: navigator.platform,
+        Language: navigator.language,
+        ScreenResolution: screen.width + " x " + screen.height,
+        Online: navigator.onLine,
+        DeviceMemory: navigator.deviceMemory || "Unavailable"
+    };
+
+    document.getElementById("device").textContent =
+        JSON.stringify(info, null, 2);
+}
+
+function getLocation() {
+    const output = document.getElementById("location");
+
+    if (!navigator.geolocation) {
+        output.textContent = "Location is not supported.";
+        return;
+    }
+
+    output.textContent = "Requesting permission...";
+
+    navigator.geolocation.getCurrentPosition(
+        position => {
+            output.textContent = JSON.stringify({
+                Latitude: position.coords.latitude,
+                Longitude: position.coords.longitude,
+                Accuracy: position.coords.accuracy + " metres"
+            }, null, 2);
+        },
+        error => {
+            output.textContent =
+                "Location permission denied or unavailable.";
+        }
+    );
+}
+
+let cameraStream = null;
+let micStream = null;
+
+async function openCamera() {
+    try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+            throw new Error("Camera unavailable");
+        }
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: true
+        });
+
+        document.getElementById("video").srcObject = cameraStream;
+
+    } catch (error) {
+        alert("Camera permission denied or unavailable.");
+    }
+}
+
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    document.getElementById("video").srcObject = null;
+}
+
+async function openMic() {
+    try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+            throw new Error("Microphone unavailable");
+        }
+
+        micStream = await navigator.mediaDevices.getUserMedia({
+            audio: true
+        });
+
+        document.getElementById("micStatus").textContent =
+            "Microphone is active. Audio is not being recorded or uploaded.";
+
+    } catch (error) {
+        alert("Microphone permission denied or unavailable.");
+    }
+}
+
+function stopMic() {
+    if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+    }
+
+    document.getElementById("micStatus").textContent =
+        "Microphone is off.";
+}
+
+</script></body>
+</html>
